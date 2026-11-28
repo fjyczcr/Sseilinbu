@@ -1,0 +1,38 @@
+# Rust build artifacts
+/target/
+**/target/
+*.rs.bk
+
+# Visual Studio / MSBuild (GUI module)
+.vs/
+Sseilinbu.Gui/**/bin/
+Sseilinbu.Gui/**/obj/
+Sseilinbu.Gui/**/Generated Files/
+Sseilinbu.Gui/**/AppPackages/
+Sseilinbu.Gui/**/packages/
+*.vcxproj.user
+*.suo
+*.user
+
+# IDE settings
+.idea/
+.vscode/
+*.code-workspace
+
+# Local scratch space (never commit)
+/.probe/
+/tmp/
+*.log
+
+# Private development docs live outside the repository; never commit them
+/docs/
+/AGENTS.md
+
+# Runtime outputs that must never be committed
+dump/
+proto/
+deobf/
+proto_final/
+java/
+manifest.json
+!Sseilinbu.Il2CppDumper/configs/*.json

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sseilinbu:cli-envelope:1",
+  "title": "Sseilinbu CLI envelope",
+  "description": "所有 Sseilinbu CLI 写入 stdout 的唯一结构。",
+  "type": "object",
+  "required": ["schema_version", "ok", "command", "tool", "data", "error", "warnings"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "ok": { "type": "boolean" },
+    "command": { "type": "string", "minLength": 1 },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "data": true,
+    "error": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["code", "message"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "NOT_IMPLEMENTED",
+                "USAGE",
+                "IO",
+                "CONFIG",
+                "GAME_NOT_FOUND",
+                "GAME_NOT_RUNNING",
+                "INJECTION_FAILED",
+                "ANALYSIS_FAILED",
+                "INTERNAL"
+              ]
+            },
+            "message": { "type": "string", "minLength": 1 },
+            "details": true
+          }
+        }
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "ok": { "const": true } }, "required": ["ok"] },
+      "then": { "properties": { "error": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": false } }, "required": ["ok"] },
+      "then": {
+        "properties": {
+          "data": { "type": "null" },
+          "error": { "type": "object" }
+        }
+      }
+    }
+  ]
+}

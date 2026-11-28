@@ -1,0 +1,16 @@
+[package]
+name = "sseilinbu-runtime-dump"
+description = "注入目标进程后执行运行时 dump 的 cdylib"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "sseilinbu_runtime_dump"
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true

@@ -1,0 +1,21 @@
+[package]
+name = "sseilinbu-il2cpp"
+description = "Il2CppDumper 启动器：静态分析、运行时注入与 proto 提取的统一 CLI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "sseilinbu-il2cpp"
+path = "src/main.rs"
+
+[dependencies]
+sseilinbu-core.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

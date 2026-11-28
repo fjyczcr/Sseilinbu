@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = [
+    "Sseilinbu.Core",
+    "Sseilinbu.Il2CppDumper/crates/launcher",
+    "Sseilinbu.Il2CppDumper/crates/runtime-dump",
+    "Sseilinbu.Il2CppDumper/crates/proto-static",
+    "Sseilinbu.Deobfuscator",
+    "Sseilinbu.ProtoTools",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "AGPL-3.0-only"
+repository = "https://github.com/fjyczcr/Sseilinbu"
+publish = false
+
+[workspace.dependencies]
+sseilinbu-core = { path = "Sseilinbu.Core" }
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
