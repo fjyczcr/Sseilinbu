@@ -211,6 +211,14 @@ pwsh -File scripts/Invoke-Checks.ps1
 
 架构、契约、迁移记录和 ADR 属于本地开发资料，不随仓库发布。
 
+## 致谢
+
+本项目的迁移和格式研究参考了以下项目：
+
+- [Akiko97](https://github.com/Akiko97) 的 BinaryParallax
+- [nahida-mouo](https://github.com/nahida-mouo) 的 Il2cppRuntimeDumper
+- [capyb2222](https://github.com/capyb2222) 的 [CapyDumper](https://github.com/capyb2222/CapyDumper)
+
 ## 许可证
 
 [AGPL-3.0](LICENSE)。
