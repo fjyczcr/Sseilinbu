@@ -5,7 +5,7 @@
 从某动漫游戏的 IL2CPP 客户端里拿 `dump.cs` 和 proto。<br>
 静态分析不需要启动游戏；运行时 dump 需要管理员权限。
 
-[![License: AGPL-3.0](../LICENSE)](../LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.98%2B-orange.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-lightgrey.svg)
 

@@ -6,7 +6,7 @@
 `PacketOpcodes.java`。<br>
 目前是骨架：命令都注册好了，处理逻辑还没从 Python 版移植过来。
 
-[![License: AGPL-3.0](../LICENSE)](../LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.98%2B-orange.svg)
 ![Status](https://img.shields.io/badge/status-scaffolding-yellow.svg)
 

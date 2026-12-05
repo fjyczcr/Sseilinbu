@@ -5,7 +5,7 @@
 给 proto 和 `dump.cs` 里的混淆名找真实名字。<br>
 目前只有 `info` 能用，`map` 还在研究阶段，不会凭空猜名字。
 
-[![License: AGPL-3.0](../LICENSE)](../LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](../LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.98%2B-orange.svg)
 ![Status](https://img.shields.io/badge/status-research-yellow.svg)
 
