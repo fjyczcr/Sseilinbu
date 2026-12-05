@@ -14,6 +14,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::PathBuf;
 
 use windows::Win32::Foundation::{CloseHandle, BOOL, HMODULE};
+use windows::Win32::System::Console::AllocConsole;
 use windows::Win32::System::LibraryLoader::DisableThreadLibraryCalls;
 use windows::Win32::System::SystemServices::DLL_PROCESS_ATTACH;
 use windows::Win32::System::Threading::CreateThread;
@@ -43,17 +44,17 @@ fn create_output(env_name: &str) -> Result<(PathBuf, File), String> {
 unsafe fn dump_thread() -> Result<(), String> {
     use std::time::Duration;
 
+    // 与上游冷环境测试一致：注入后给游戏进程分配控制台，便于观察 dump 进度。
+    let _ = AllocConsole();
     println!(
         "Sseilinbu runtime loaded (pid {}), waiting for il2cpp initialization...",
         std::process::id()
     );
 
-    // 配置只在需要生成 proto 时加载；dump.cs 不依赖版本配置。
     let generate_dump_cs = env::var_os(GENERATE_DUMP_CS_ENV).is_some_and(|value| !value.is_empty());
     let generate_proto = env::var_os(GENERATE_PROTO_ENV).is_some_and(|value| !value.is_empty());
-    if generate_proto {
-        sseilinbu_il2cpp_config::init_from_env()?;
-    }
+    // dump.cs 也要通过版本配置解析 il2cpp 导入地址，不能只在生成 proto 时加载。
+    sseilinbu_il2cpp_config::init_from_env()?;
 
     while !sseilinbu_il2cpp_vm::ffi::il2cpp_is_fully_initialized() {
         std::thread::sleep(Duration::from_millis(100));

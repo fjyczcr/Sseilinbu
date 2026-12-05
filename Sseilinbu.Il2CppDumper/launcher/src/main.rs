@@ -81,9 +81,9 @@ struct DumpArgs {
     /// 工作区目录；所有产物写入这里。
     #[arg(long, value_name = "DIR")]
     workspace: PathBuf,
-    /// 版本配置文件；生成 proto 时必填。
+    /// 版本配置文件；运行时 DLL 依赖其中的 il2cpp 导入地址。
     #[arg(long, value_name = "PATH")]
-    config: Option<PathBuf>,
+    config: PathBuf,
     /// 生成 dump.cs。
     #[arg(long)]
     dump_cs: bool,
@@ -396,14 +396,8 @@ fn run_dump(args: DumpArgs) -> Result<RunReport, CliError> {
     if !args.dump_cs && !args.proto {
         return Err(CliError::new(ErrorCode::Usage, "dump 至少需要 --dump-cs 或 --proto"));
     }
-    if args.proto && args.config.is_none() {
-        return Err(CliError::new(ErrorCode::Config, "--proto 必须提供 --config"));
-    }
-
     let game = resolve_game(&args.game)?;
-    if let Some(config) = &args.config {
-        load_config(config, &game.version)?;
-    }
+    load_config(&args.config, &game.version)?;
     let layout = prepare_workspace(&args.workspace, &game.dir)?;
 
     let log_path = layout.logs_dir().join("runtime.log");
@@ -423,7 +417,7 @@ fn run_dump(args: DumpArgs) -> Result<RunReport, CliError> {
     let proto_path = layout.runtime_dir().join("dump.proto");
     let journal = layout.runtime_dir().join("dump.tags");
 
-    set_common_env(&game, &layout, args.config.as_deref(), &log_path, Some(&journal));
+    set_common_env(&game, &layout, Some(&args.config), &log_path, Some(&journal));
     set_proto_options(&args.proto_opts);
     std::env::set_var("SSEILINBU_GENERATE_DUMP_CS", if args.dump_cs { "1" } else { "" });
     std::env::set_var("SSEILINBU_GENERATE_PROTO", if args.proto { "1" } else { "" });

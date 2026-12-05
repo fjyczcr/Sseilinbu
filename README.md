@@ -12,7 +12,7 @@
 | 模块 | 技术栈 | 职责 | 状态 |
 | --- | --- | --- | --- |
 | `Sseilinbu.Core` | Rust | CLI 契约、错误码、产物清单与工作区布局 | 完成 |
-| `Sseilinbu.Il2CppDumper` | Rust | `dump.cs`、proto 的静态与运行时 dump | P1/P2 完成；P3 代码完成，待运行时验收 |
+| `Sseilinbu.Il2CppDumper` | Rust | `dump.cs`、proto 的静态与运行时 dump | P1/P2 完成；P3 运行时验收通过（`CNRELWin7.2.0`） |
 | `Sseilinbu.Deobfuscator` | Rust | 生成 proto 名称映射 `nameTranslation.txt` | 研究中 |
 | `Sseilinbu.ProtoTools` | Rust | 翻译 / 拆分 proto，生成 `PacketOpcodes.java` | 待移植 |
 | `Sseilinbu.Gui` | C++/WinRT + WinUI 3 | 仅编排上述 CLI，不执行 dump 逻辑 | 规划中（unpackaged exe） |
