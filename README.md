@@ -93,7 +93,10 @@ dist\Sseilinbu.Il2CppDumper\Sseilinbu.Il2CppDumper.exe dump `
 
 结果写入工作区的 `dump/`、`runtime/`、`proto/raw/` 等目录，并生成
 `manifest.json`。stdout 始终是单个 JSON 信封；阶段进度、耗时与静态度量写
-stderr，日志在 `logs/`，因此在终端可直接看到分析进度。
+stderr，日志在 `logs/`，因此在终端可直接看到分析进度。运行时游戏自身的
+stdout/stderr 隔离到 `logs/game-stdout.log`、`logs/game-stderr.log`，终端只显示
+统一前缀的 `[runtime]` 事件；GUI 可直接消费 `logs/runtime.events.jsonl`
+（每行一个 JSON 对象，含 `ts`、`level`、`message`）。
 
 > 静态路径只产出 proto；`dump.cs` 依赖运行时反射，必须用 `dump`/`full --launch`
 > 注入 DLL 才能生成。
