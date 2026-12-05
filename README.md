@@ -42,7 +42,10 @@ JSON Schema 见 [`schemas/`](schemas/)。内部开发文档不随仓库发布。
 Sseilinbu/
 ├─ Sseilinbu.Core/             # 共享契约库
 ├─ Sseilinbu.Il2CppDumper/
-│  └─ crates/                  # launcher/config/vm/dumpcs/proto/static/analyze/dumper
+│  ├─ launcher/                # 运行时 CLI、注入 DLL
+│  ├─ config/ vm/ dumpcs/      # 配置、VM、dump.cs
+│  ├─ proto/ static/           # proto、静态分析
+│  └─ analyze/ dumper/         # 静态 DLL
 ├─ Sseilinbu.Deobfuscator/
 ├─ Sseilinbu.ProtoTools/
 ├─ Sseilinbu.Gui/              # P6 生成 unpackaged 工程

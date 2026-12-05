@@ -63,7 +63,6 @@ try {
     Copy-Artifact (Join-Path $target 'sseilinbu_il2cpp_runtime.dll') (Join-Path $il2cppDir 'Sseilinbu.Il2CppDumper.Runtime.dll')
     Copy-Artifact (Join-Path $target 'sseilinbu_il2cpp_analyze.dll') (Join-Path $il2cppDir 'Sseilinbu.Il2CppDumper.Analyze.dll')
     Copy-Artifact (Join-Path $target 'sseilinbu_il2cpp_dumper.dll') (Join-Path $il2cppDir 'Sseilinbu.Il2CppDumper.Dumper.dll')
-    Copy-Artifact (Join-Path $target 'sseilinbu-il2cpp-static.exe') (Join-Path $il2cppDir 'Sseilinbu.Il2CppDumper.Static.exe')
 
     $deobfDir = Join-Path $OutputRoot 'Sseilinbu.Deobfuscator'
     New-Item -ItemType Directory -Path $deobfDir | Out-Null

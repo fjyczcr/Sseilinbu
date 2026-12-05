@@ -2,14 +2,14 @@
 resolver = "3"
 members = [
     "Sseilinbu.Core",
-    "Sseilinbu.Il2CppDumper/crates/launcher",
-    "Sseilinbu.Il2CppDumper/crates/vm",
-    "Sseilinbu.Il2CppDumper/crates/dumpcs",
-    "Sseilinbu.Il2CppDumper/crates/proto",
-    "Sseilinbu.Il2CppDumper/crates/config",
-    "Sseilinbu.Il2CppDumper/crates/static",
-    "Sseilinbu.Il2CppDumper/crates/analyze",
-    "Sseilinbu.Il2CppDumper/crates/dumper",
+    "Sseilinbu.Il2CppDumper/launcher",
+    "Sseilinbu.Il2CppDumper/vm",
+    "Sseilinbu.Il2CppDumper/dumpcs",
+    "Sseilinbu.Il2CppDumper/proto",
+    "Sseilinbu.Il2CppDumper/config",
+    "Sseilinbu.Il2CppDumper/static",
+    "Sseilinbu.Il2CppDumper/analyze",
+    "Sseilinbu.Il2CppDumper/dumper",
     "Sseilinbu.Deobfuscator",
     "Sseilinbu.ProtoTools",
 ]
@@ -24,11 +24,11 @@ publish = false
 
 [workspace.dependencies]
 sseilinbu-core = { path = "Sseilinbu.Core" }
-sseilinbu-il2cpp-config = { path = "Sseilinbu.Il2CppDumper/crates/config" }
-sseilinbu-il2cpp-vm = { path = "Sseilinbu.Il2CppDumper/crates/vm" }
-sseilinbu-il2cpp-dumpcs = { path = "Sseilinbu.Il2CppDumper/crates/dumpcs" }
-sseilinbu-il2cpp-proto = { path = "Sseilinbu.Il2CppDumper/crates/proto" }
-sseilinbu-il2cpp-static = { path = "Sseilinbu.Il2CppDumper/crates/static" }
+sseilinbu-il2cpp-config = { path = "Sseilinbu.Il2CppDumper/config" }
+sseilinbu-il2cpp-vm = { path = "Sseilinbu.Il2CppDumper/vm" }
+sseilinbu-il2cpp-dumpcs = { path = "Sseilinbu.Il2CppDumper/dumpcs" }
+sseilinbu-il2cpp-proto = { path = "Sseilinbu.Il2CppDumper/proto" }
+sseilinbu-il2cpp-static = { path = "Sseilinbu.Il2CppDumper/static" }
 clap = { version = "4.5", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

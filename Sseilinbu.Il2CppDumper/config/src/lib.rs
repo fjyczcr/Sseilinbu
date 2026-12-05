@@ -165,7 +165,7 @@ pub fn get() -> &'static Config {
         // 调试构建允许直接跑 crate 测试；发布构建必须由启动器显式传入配置。
         #[cfg(debug_assertions)]
         {
-            let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../configs/CNRELWin7.2.0.json");
+            let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/CNRELWin7.2.0.json");
             if sample.is_file() {
                 return load_from(&sample)
                     .unwrap_or_else(|error| panic!("sseilinbu-config: 加载 {} 失败: {error}", sample.display()));
@@ -516,7 +516,7 @@ mod tests {
     use super::*;
 
     fn sample_path() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../configs/CNRELWin7.2.0.json")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/CNRELWin7.2.0.json")
     }
 
     #[test]

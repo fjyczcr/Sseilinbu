@@ -83,7 +83,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../target/test-tmp")
+            .join("../../target/test-tmp")
             .join(format!("{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         root

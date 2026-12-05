@@ -9,9 +9,15 @@ publish = false
 [lib]
 path = "src/lib.rs"
 
+[features]
+# 上游调试/验证入口，不参与默认构建与发布；需要时：
+# cargo build -p sseilinbu-il2cpp-static --features debug-tool --bin sseilinbu-il2cpp-static
+debug-tool = []
+
 [[bin]]
 name = "sseilinbu-il2cpp-static"
 path = "src/bin/sg.rs"
+required-features = ["debug-tool"]
 
 [dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
