@@ -44,7 +44,7 @@ fn today() -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-fn run(game: &str, keys: &str, runtime: &str, out: &str) -> Result<(), String> {
+fn run(game: &str, keys: &str, runtime: &str, out: &str, infer_oneofs: bool) -> Result<(), String> {
     let (exe, global, startup) = sseilinbu_il2cpp_static::game::layout(Path::new(game))?;
     let keys = sseilinbu_il2cpp_static::keys::Keys::load(Path::new(keys))?;
     let md = sseilinbu_il2cpp_static::metadata::Metadata::open(&exe, &global, &startup, keys)?;
@@ -62,7 +62,11 @@ fn run(game: &str, keys: &str, runtime: &str, out: &str) -> Result<(), String> {
         let extra: std::collections::HashSet<String> = sc.enums()?.into_iter().map(|e| e.name).collect();
         sseilinbu_il2cpp_static::schema::merge_runtime(&mut msgs, &rt, &extra);
     }
-    sseilinbu_il2cpp_static::schema::infer_oneof_case_types(&mut msgs);
+    // `full` 的静态 seed pass 会传 false：先把完整的 `?` 留给运行时探针，
+    // 等 runtime proto 合并后再统一推断；纯 static / 最终 patched pass 传 true。
+    if infer_oneofs {
+        sseilinbu_il2cpp_static::schema::infer_oneof_case_types(&mut msgs);
+    }
     let enums = sc.referenced_enums(&msgs)?;
 
     // 静态阶段仍未解析字段的消息清单：运行时探针只跑这些消息。
@@ -82,7 +86,37 @@ fn run(game: &str, keys: &str, runtime: &str, out: &str) -> Result<(), String> {
     std::fs::write(out, text).map_err(|e| format!("写 {out} 失败: {e}"))
 }
 
+unsafe fn dump_entry(
+    game: *const c_char,
+    keys: *const c_char,
+    runtime: *const c_char,
+    out: *const c_char,
+    err: *mut c_char,
+    err_len: usize,
+    infer_oneofs: bool,
+) -> i32 {
+    let result = std::panic::catch_unwind(|| {
+        let game = cstr(game)?;
+        let keys = cstr(keys)?;
+        let runtime = cstr(runtime)?;
+        let out = cstr(out)?;
+        run(game, keys, runtime, out, infer_oneofs)
+    });
+    match result {
+        Ok(Ok(())) => 0,
+        Ok(Err(e)) => {
+            unsafe { write_err(err, err_len, &e) };
+            1
+        }
+        Err(_) => {
+            unsafe { write_err(err, err_len, "sseilinbu_dump_proto: 内部 panic") };
+            2
+        }
+    }
+}
+
 /// 导出：`sseilinbu_dump_proto(game_dir, keys_json, runtime_proto_or_empty, out_proto)`。
+/// 合并 runtime proto 后执行 oneof case 类型推断。
 ///
 /// # Safety
 ///
@@ -96,22 +130,24 @@ pub unsafe extern "C" fn sseilinbu_dump_proto(
     err: *mut c_char,
     err_len: usize,
 ) -> i32 {
-    let result = std::panic::catch_unwind(|| {
-        let game = cstr(game)?;
-        let keys = cstr(keys)?;
-        let runtime = cstr(runtime)?;
-        let out = cstr(out)?;
-        run(game, keys, runtime, out)
-    });
-    match result {
-        Ok(Ok(())) => 0,
-        Ok(Err(e)) => {
-            unsafe { write_err(err, err_len, &e) };
-            1
-        }
-        Err(_) => {
-            unsafe { write_err(err, err_len, "sseilinbu_dump_proto: 内部 panic") };
-            2
-        }
-    }
+    unsafe { dump_entry(game, keys, runtime, out, err, err_len, true) }
+}
+
+/// 导出：`sseilinbu_dump_proto_seed(game_dir, keys_json, out_proto)`。
+/// 只做静态 schema，不执行 oneof case 类型推断；供 `full` 的 seed pass 使用，
+/// 让完整的 `?` 进入 unresolved 名单，交给 runtime dump 补类型。
+///
+/// # Safety
+///
+/// 三个参数都必须是有效的 NUL 结尾 C 字符串。
+#[no_mangle]
+pub unsafe extern "C" fn sseilinbu_dump_proto_seed(
+    game: *const c_char,
+    keys: *const c_char,
+    out: *const c_char,
+    err: *mut c_char,
+    err_len: usize,
+) -> i32 {
+    let runtime = c"".as_ptr();
+    unsafe { dump_entry(game, keys, runtime, out, err, err_len, false) }
 }

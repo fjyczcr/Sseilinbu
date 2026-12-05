@@ -836,7 +836,13 @@ fn run_full(args: FullArgs) -> Result<RunReport, CliError> {
     let runtime_input = if let Some(runtime) = args.runtime.clone() {
         Some(runtime)
     } else {
-        call_dumper(&game, &dumper, &keys, None, &raw_proto)?;
+        // 只有确定要启动 runtime 探针时才把 oneof 类型推断推迟到 merge 之后；
+        // 不启动时没有 runtime 可用，静态阶段仍按原逻辑推断，避免 raw 质量回退。
+        if args.launch {
+            call_dumper_seed(&game, &dumper, &keys, &raw_proto)?;
+        } else {
+            call_dumper(&game, &dumper, &keys, None, &raw_proto)?;
+        }
         let unresolved = unresolved_path(&raw_proto);
         let count = count_unresolved(&unresolved)?;
         if count == 0 {
@@ -1007,6 +1013,7 @@ struct Module(HMODULE);
 type AnalyzeFn = unsafe extern "C" fn(*const c_char, *const c_char, *const c_char, *mut c_char, usize) -> i32;
 type DumpFn =
     unsafe extern "C" fn(*const c_char, *const c_char, *const c_char, *const c_char, *mut c_char, usize) -> i32;
+type SeedFn = unsafe extern "C" fn(*const c_char, *const c_char, *const c_char, *mut c_char, usize) -> i32;
 type DeriveFn = unsafe extern "C" fn(*const c_char, *const c_char, *mut c_char, usize) -> i32;
 
 fn load_module(path: &Path) -> Result<Module, CliError> {
@@ -1074,6 +1081,28 @@ fn call_dumper(game: &Game, dll: &Path, keys: &Path, runtime: Option<&Path>, out
             game_c.as_ptr(),
             keys_c.as_ptr(),
             runtime_ptr,
+            out_c.as_ptr(),
+            buffer.as_mut_ptr(),
+            buffer.len(),
+        )
+    };
+    if code != 0 {
+        return Err(CliError::new(ErrorCode::AnalysisFailed, buffer_text(&buffer)));
+    }
+    Ok(())
+}
+
+fn call_dumper_seed(game: &Game, dll: &Path, keys: &Path, out: &Path) -> Result<(), CliError> {
+    let module = load_module(dll)?;
+    let function: SeedFn = unsafe { std::mem::transmute(function(&module, "sseilinbu_dump_proto_seed")?) };
+    let game_c = path_cstring(&game.dir)?;
+    let keys_c = path_cstring(keys)?;
+    let out_c = path_cstring(out)?;
+    let mut buffer = vec![0i8; 64 * 1024 * 1024];
+    let code = unsafe {
+        function(
+            game_c.as_ptr(),
+            keys_c.as_ptr(),
             out_c.as_ptr(),
             buffer.as_mut_ptr(),
             buffer.len(),
