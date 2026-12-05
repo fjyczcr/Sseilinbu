@@ -1,0 +1,17 @@
+[package]
+name = "sseilinbu-il2cpp-static"
+description = "PE / 元数据 / 反汇编静态分析库"
+version.workspace = true
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "sseilinbu-il2cpp-static"
+path = "src/bin/sg.rs"
+
+[dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }

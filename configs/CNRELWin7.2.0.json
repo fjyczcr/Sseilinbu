@@ -1,0 +1,153 @@
+{
+  "version": "CNRELWin7.2.0",
+  "sha256": "8b014f64b5dc12fbc476e0c362b053abfdd7a1378cd282e4ad81057621dbd6b5",
+  "image_base": "0x140000000",
+  "image_size": "0x1B65F000",
+
+  "globals": {
+    "metadata_arena": "0x5BC8AD0",
+    "metadata_header": "0x5BC8EF8",
+    "global_metadata": "0x5BC8F00",
+    "assemblies": "0x5BC89D8",
+    "root_domain": "0x5BC8A70",
+    "generic_class_segment_offset": "0x68"
+  },
+
+  "assembly": {
+    "name_offset": 24,
+    "name_salt": "0xD35C4CC485283948",
+    "image_offset": 8,
+    "image_salt": "0xD9CC796BFBA55E3D"
+  },
+
+  "class": {
+    "type_definition": 88,
+    "arena_index": 172,
+    "generic_flag": 42,
+    "flags": 200,
+    "type_attributes": 160,
+    "generic_class": 104,
+    "interfaces": 136,
+    "generic_flag_value": 983040,
+    "type_attribute_interface": 32
+  },
+
+  "type_definition": {
+    "namespace_offset": 20,
+    "namespace_key": "0x149E96F1",
+    "name_offset": 24,
+    "name_salt": "0xA285A06D",
+    "name_sentinel": "0x5D7A5F92",
+    "stride": 70,
+    "interface_count_offset": 67,
+    "interface_count_key": 37
+  },
+
+  "header": {
+    "type_definition_table": 100,
+    "type_definition_table_key": "0xA7932555"
+  },
+
+  "image": {
+    "class_count": 64,
+    "class_count_key": "0xE5A5CF7B",
+    "first_type_definition": 68,
+    "first_type_definition_key": "0x3E0BEB97"
+  },
+
+  "method": {
+    "class": 0,
+    "pointer": 8,
+    "slot": 40,
+    "flags": 44,
+    "arg_count": 46,
+    "method_def": 48
+  },
+
+  "type": {
+    "attrs_offset": 8
+  },
+
+  "generic": {
+    "max_arguments": 32,
+    "class_container_offset": 8,
+    "container_argv_offset": 8,
+    "arg_stride": 8
+  },
+
+  "switches": {
+    "class_from_name": true,
+    "reflection": true,
+    "events": true,
+    "interfaces": true,
+    "runtime_class_init": true,
+    "probe_nested_messages": true,
+    "probe_collections": true,
+    "gc_guard_passes": true,
+    "generic_tables_verified": false
+  },
+
+  "proto": {
+    "message_base_class": "NCKOJEOGIIC",
+    "serializer_class": "CAJOFEOKLPH",
+    "serialize_method": "NGLEHPBHGKO",
+    "cmd_id_method": "AMPEGOHOBJM",
+    "merge_from_method": "MOMMACBEMEK",
+    "input_stream_class": "GEPIHFBDOKD",
+    "constructor": ".ctor",
+    "static_constructor": ".cctor",
+    "slot_cmd_id": 22,
+    "slot_write_to": 17,
+    "slot_merge_from": 19,
+    "gc_counter": "0x569650",
+    "static_field_min_offset": 4096,
+    "tag_sweep_end": 4096,
+    "wide_tag_sweep_end": 50000,
+    "max_parent_depth": 64,
+    "skip_messages": []
+  },
+
+  "imports": {
+    "il2cpp_domain_get": "0x4BB4A0",
+    "il2cpp_get_corlib": "0x4BB070",
+    "il2cpp_domain_assembly_open": "0x4BB530",
+    "il2cpp_assembly_get_image": "0x4BB0F0",
+    "il2cpp_class_from_name": "0x51F560",
+    "il2cpp_class_from_il2cpp_type": "0x517680",
+    "il2cpp_class_get_namespace_native": "0x4BB280",
+    "il2cpp_class_get_parent_native": "0x4BB2C0",
+    "il2cpp_class_get_type": "0x4BB370",
+    "il2cpp_class_get_image": "0x4BB450",
+    "il2cpp_class_get_field_iter": "0x4BB190",
+    "il2cpp_class_get_method_iter": "0x4BB230",
+    "il2cpp_class_get_method_from_name": "0x4BB250",
+    "il2cpp_field_get_name": "0x4BB5C0",
+    "il2cpp_field_get_flags": "0x4BB5D0",
+    "il2cpp_field_get_parent": "0x4BB5F0",
+    "il2cpp_field_get_offset": "0x4BB600",
+    "il2cpp_field_get_type": "0x4BB610",
+    "il2cpp_field_static_get_value": "0x4BB7A0",
+    "mono_event_get_info": "0x4D0840",
+    "mono_property_get_info": "0x4D2150",
+    "il2cpp_method_get_return_type": "0x4BBB40",
+    "il2cpp_method_get_name": "0x4BBB60",
+    "il2cpp_method_get_arg_count": "0x4BBBB0",
+    "il2cpp_method_get_arg_type": "0x4BBBC0",
+    "il2cpp_method_get_arg_name": "0x4BBCC0",
+    "il2cpp_type_get_name": "0x4BC0A0",
+    "il2cpp_type_get_object": "0x4BC050",
+    "il2cpp_array_new": "0x4BB0A0",
+    "il2cpp_string_new": "0x4BBEC0",
+    "il2cpp_array_new_specific": "0x514EE0",
+    "il2cpp_runtime_class_init": "0x525E00",
+    "il2cpp_gc_enable": "0x4BB810",
+    "il2cpp_object_new": "0x5336C0",
+    "il2cpp_object_new_shell": "0x4BBD30",
+    "il2cpp_runtime_invoke": "0x4BBDC0",
+    "il2cpp_thread_attach": "0x4BC000",
+    "il2cpp_gc_disable": "0x4BB800",
+    "metadata_string": "0x518F30",
+    "class_from_type_definition_index": "0x5269F0",
+    "il2cpp_class_init_interfaces": "0x51F370"
+  }
+}

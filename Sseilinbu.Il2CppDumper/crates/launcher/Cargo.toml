@@ -1,12 +1,14 @@
 [package]
 name = "sseilinbu-il2cpp"
-description = "Il2CppDumper 启动器：静态分析、运行时注入与 proto 提取的统一 CLI"
+description = "Il2CppDumper CLI：运行时注入、dump.cs 与静态 proto 提取"
 version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-repository.workspace = true
-publish.workspace = true
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+name = "sseilinbu_il2cpp_runtime"
+crate-type = ["cdylib"]
 
 [[bin]]
 name = "sseilinbu-il2cpp"
@@ -14,8 +16,24 @@ path = "src/main.rs"
 
 [dependencies]
 sseilinbu-core.workspace = true
+sseilinbu-il2cpp-config.workspace = true
+sseilinbu-il2cpp-vm.workspace = true
+sseilinbu-il2cpp-dumpcs.workspace = true
+sseilinbu-il2cpp-proto.workspace = true
+sseilinbu-il2cpp-static.workspace = true
 clap.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
-[lints]
-workspace = true
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_Security",
+    "Win32_System_SystemServices",
+    "Win32_System_SystemInformation",
+    "Win32_System_Console",
+] }

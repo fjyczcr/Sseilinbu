@@ -1,0 +1,10 @@
+[package]
+name = "sseilinbu-il2cpp-dumpcs"
+description = "运行时反射生成 dump.cs"
+version.workspace = true
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+sseilinbu-il2cpp-vm = { workspace = true }

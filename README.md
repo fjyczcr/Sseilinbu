@@ -11,8 +11,8 @@
 
 | 模块 | 技术栈 | 职责 | 状态 |
 | --- | --- | --- | --- |
-| `Sseilinbu.Core` | Rust | CLI 契约、错误码、产物清单与工作区布局 | 骨架完成 |
-| `Sseilinbu.Il2CppDumper` | Rust | `dump.cs`、proto 的静态与运行时 dump | 待迁移（上游已有完整实现） |
+| `Sseilinbu.Core` | Rust | CLI 契约、错误码、产物清单与工作区布局 | 完成 |
+| `Sseilinbu.Il2CppDumper` | Rust | `dump.cs`、proto 的静态与运行时 dump | P1/P2 完成；P3 代码完成，待运行时验收 |
 | `Sseilinbu.Deobfuscator` | Rust | 生成 proto 名称映射 `nameTranslation.txt` | 研究中 |
 | `Sseilinbu.ProtoTools` | Rust | 翻译 / 拆分 proto，生成 `PacketOpcodes.java` | 待移植 |
 | `Sseilinbu.Gui` | C++/WinRT + WinUI 3 | 仅编排上述 CLI，不执行 dump 逻辑 | 规划中（unpackaged exe） |
@@ -22,13 +22,14 @@
 ```mermaid
 flowchart LR
     GUI[GUI] -->|启动 CLI| L[Il2CppDumper Launcher]
-    L -->|静态分析| D[dump.cs / proto]
+    L -->|静态分析| P[proto/raw]
     L -->|注入 DLL| R[Runtime Dump]
-    R --> D
+    R --> D[dump.cs / runtime proto]
     D --> O[Deobfuscator]
+    P --> O
     O --> N[nameTranslation.txt]
-    N --> P[ProtoTools]
-    P --> F[拆分后的 proto + PacketOpcodes.java]
+    N --> T[ProtoTools]
+    T --> F[拆分后的 proto + PacketOpcodes.java]
 ```
 
 所有模块通过 CLI 与统一的 JSON 响应契约通信，GUI 不链接任何 dump 逻辑。
@@ -41,13 +42,13 @@ JSON Schema 见 [`schemas/`](schemas/)。内部开发文档不随仓库发布。
 Sseilinbu/
 ├─ Sseilinbu.Core/             # 共享契约库
 ├─ Sseilinbu.Il2CppDumper/
-│  ├─ crates/                   # 占位；P1 按上游实际结构调整
-│  └─ configs/                  # 每个版本一份 JSON 配置
+│  └─ crates/                  # launcher/config/vm/dumpcs/proto/static/analyze/dumper
 ├─ Sseilinbu.Deobfuscator/
 ├─ Sseilinbu.ProtoTools/
 ├─ Sseilinbu.Gui/              # P6 生成 unpackaged 工程
+├─ configs/                    # 每个版本一份 JSON 配置
 ├─ schemas/                    # JSON Schema
-└─ scripts/                    # 开发与测试辅助脚本
+└─ scripts/                    # 开发、测试与打包脚本
 ```
 
 ## 构建
@@ -62,6 +63,36 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 GUI 采用 unpackaged 构建（直接输出 exe，不使用 MSIX），工程文件在 P6 生成。
+
+## 快速使用
+
+先打包，产物在 `dist/`，每个 CLI 独占一个子目录，GUI 位于根：
+
+```powershell
+pwsh -File scripts/Pack-Release.ps1
+dist\Sseilinbu.Il2CppDumper\Sseilinbu.Il2CppDumper.exe info
+```
+
+常用命令（`--workspace` 必须是独立目录，不能位于游戏目录内）：
+
+```powershell
+# 静态 proto
+dist\Sseilinbu.Il2CppDumper\Sseilinbu.Il2CppDumper.exe static `
+  --game "<游戏目录>" --workspace "G:\workspace\run1" `
+  --config "dist\Sseilinbu.Il2CppDumper\configs\CNRELWin7.2.0.json"
+
+# 运行时 dump.cs / proto（需要管理员权限）
+dist\Sseilinbu.Il2CppDumper\Sseilinbu.Il2CppDumper.exe dump `
+  --game "<游戏目录>" --workspace "G:\workspace\run2" `
+  --config "dist\Sseilinbu.Il2CppDumper\configs\CNRELWin7.2.0.json" `
+  --dump-cs --proto
+```
+
+结果写入工作区的 `dump/`、`runtime/`、`proto/raw/` 等目录，并生成
+`manifest.json`。stdout 始终是单个 JSON 信封，日志在 `logs/`。
+
+> 静态路径只产出 proto；`dump.cs` 依赖运行时反射，必须用 `dump`/`full --launch`
+> 注入 DLL 才能生成。
 
 ## 文档
 

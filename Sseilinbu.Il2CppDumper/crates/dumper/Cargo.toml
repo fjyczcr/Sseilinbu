@@ -1,0 +1,13 @@
+[package]
+name = "sseilinbu-il2cpp-dumper"
+description = "静态 proto 生成入口（cdylib）"
+version.workspace = true
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+sseilinbu-il2cpp-static = { path = "../static" }

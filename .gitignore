@@ -29,10 +29,10 @@ Sseilinbu.Gui/**/packages/
 /AGENTS.md
 
 # Runtime outputs that must never be committed
-dump/
-proto/
-deobf/
-proto_final/
-java/
-manifest.json
-!Sseilinbu.Il2CppDumper/configs/*.json
+/dump/
+/proto/
+/deobf/
+/proto_final/
+/java/
+/manifest.json
+/dist/

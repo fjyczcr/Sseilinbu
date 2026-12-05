@@ -2,46 +2,250 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:sseilinbu:version-config:1",
   "title": "Sseilinbu version config",
-  "description": "Sseilinbu.Il2CppDumper/configs/<版本>.json 的结构（草案，P1 定稿）。",
+  "description": "configs/<build版本>.json 的结构，例如 CNRELWin7.2.0.json。数值可写整数或 0x 十六进制字符串。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "game_version"],
+  "required": [
+    "version",
+    "image_base",
+    "image_size",
+    "globals",
+    "assembly",
+    "class",
+    "type_definition",
+    "header",
+    "image",
+    "method",
+    "type",
+    "generic",
+    "switches",
+    "proto",
+    "imports"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
-    "game_version": {
-      "type": "string",
-      "pattern": "^[A-Za-z0-9._-]+$"
-    },
-    "region": { "type": "string", "minLength": 1 },
-    "platform": { "type": "string", "minLength": 1 },
-    "captured_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
-    "source": { "type": "string" },
-    "address_basis": { "type": "string", "enum": ["rva", "va"] },
-    "paths": {
+    "version": { "type": "string", "minLength": 1 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "image_base": { "$ref": "#/$defs/num" },
+    "image_size": { "$ref": "#/$defs/num" },
+    "globals": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "metadata_arena",
+        "metadata_header",
+        "global_metadata",
+        "assemblies",
+        "root_domain",
+        "generic_class_segment_offset"
+      ],
       "properties": {
-        "game_assembly": { "type": "string", "minLength": 1 },
-        "global_metadata": { "type": "string", "minLength": 1 }
+        "metadata_arena": { "$ref": "#/$defs/num" },
+        "metadata_header": { "$ref": "#/$defs/num" },
+        "global_metadata": { "$ref": "#/$defs/num" },
+        "assemblies": { "$ref": "#/$defs/num" },
+        "root_domain": { "$ref": "#/$defs/num" },
+        "generic_class_segment_offset": { "$ref": "#/$defs/num" }
       }
     },
-    "addresses": {
+    "assembly": {
       "type": "object",
-      "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
-      "additionalProperties": { "type": "integer", "minimum": 0 }
-    },
-    "offsets": {
-      "type": "object",
-      "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
-      "additionalProperties": { "type": "integer" }
-    },
-    "constants": {
-      "type": "object",
-      "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
-      "additionalProperties": {
-        "type": ["string", "integer", "number", "boolean"]
+      "additionalProperties": false,
+      "required": ["name_offset", "name_salt", "image_offset", "image_salt"],
+      "properties": {
+        "name_offset": { "$ref": "#/$defs/num" },
+        "name_salt": { "$ref": "#/$defs/num" },
+        "image_offset": { "$ref": "#/$defs/num" },
+        "image_salt": { "$ref": "#/$defs/num" }
       }
     },
-    "notes": { "type": "string" }
+    "class": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type_definition",
+        "arena_index",
+        "generic_flag",
+        "flags",
+        "type_attributes",
+        "generic_class",
+        "interfaces",
+        "generic_flag_value",
+        "type_attribute_interface"
+      ],
+      "properties": {
+        "type_definition": { "$ref": "#/$defs/num" },
+        "arena_index": { "$ref": "#/$defs/num" },
+        "generic_flag": { "$ref": "#/$defs/num" },
+        "flags": { "$ref": "#/$defs/num" },
+        "type_attributes": { "$ref": "#/$defs/num" },
+        "generic_class": { "$ref": "#/$defs/num" },
+        "interfaces": { "$ref": "#/$defs/num" },
+        "generic_flag_value": { "$ref": "#/$defs/num" },
+        "type_attribute_interface": { "$ref": "#/$defs/num" }
+      }
+    },
+    "type_definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "namespace_offset",
+        "namespace_key",
+        "name_offset",
+        "name_salt",
+        "name_sentinel",
+        "stride",
+        "interface_count_offset",
+        "interface_count_key"
+      ],
+      "properties": {
+        "namespace_offset": { "$ref": "#/$defs/num" },
+        "namespace_key": { "$ref": "#/$defs/num" },
+        "name_offset": { "$ref": "#/$defs/num" },
+        "name_salt": { "$ref": "#/$defs/num" },
+        "name_sentinel": { "$ref": "#/$defs/num" },
+        "stride": { "$ref": "#/$defs/num" },
+        "interface_count_offset": { "$ref": "#/$defs/num" },
+        "interface_count_key": { "$ref": "#/$defs/num" }
+      }
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type_definition_table", "type_definition_table_key"],
+      "properties": {
+        "type_definition_table": { "$ref": "#/$defs/num" },
+        "type_definition_table_key": { "$ref": "#/$defs/num" }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class_count",
+        "class_count_key",
+        "first_type_definition",
+        "first_type_definition_key"
+      ],
+      "properties": {
+        "class_count": { "$ref": "#/$defs/num" },
+        "class_count_key": { "$ref": "#/$defs/num" },
+        "first_type_definition": { "$ref": "#/$defs/num" },
+        "first_type_definition_key": { "$ref": "#/$defs/num" }
+      }
+    },
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "pointer", "slot", "flags", "arg_count", "method_def"],
+      "properties": {
+        "class": { "$ref": "#/$defs/num" },
+        "pointer": { "$ref": "#/$defs/num" },
+        "slot": { "$ref": "#/$defs/num" },
+        "flags": { "$ref": "#/$defs/num" },
+        "arg_count": { "$ref": "#/$defs/num" },
+        "method_def": { "$ref": "#/$defs/num" }
+      }
+    },
+    "type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attrs_offset"],
+      "properties": {
+        "attrs_offset": { "$ref": "#/$defs/num" }
+      }
+    },
+    "generic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_arguments", "class_container_offset", "container_argv_offset", "arg_stride"],
+      "properties": {
+        "max_arguments": { "$ref": "#/$defs/num" },
+        "class_container_offset": { "$ref": "#/$defs/num" },
+        "container_argv_offset": { "$ref": "#/$defs/num" },
+        "arg_stride": { "$ref": "#/$defs/num" }
+      }
+    },
+    "switches": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "class_from_name",
+        "reflection",
+        "events",
+        "interfaces",
+        "runtime_class_init",
+        "probe_nested_messages",
+        "probe_collections",
+        "gc_guard_passes",
+        "generic_tables_verified"
+      ],
+      "properties": {
+        "class_from_name": { "type": "boolean" },
+        "reflection": { "type": "boolean" },
+        "events": { "type": "boolean" },
+        "interfaces": { "type": "boolean" },
+        "runtime_class_init": { "type": "boolean" },
+        "probe_nested_messages": { "type": "boolean" },
+        "probe_collections": { "type": "boolean" },
+        "gc_guard_passes": { "type": "boolean" },
+        "generic_tables_verified": { "type": "boolean" }
+      }
+    },
+    "proto": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message_base_class",
+        "serializer_class",
+        "serialize_method",
+        "cmd_id_method",
+        "merge_from_method",
+        "input_stream_class",
+        "constructor",
+        "static_constructor",
+        "slot_cmd_id",
+        "slot_write_to",
+        "slot_merge_from",
+        "gc_counter",
+        "static_field_min_offset",
+        "tag_sweep_end",
+        "wide_tag_sweep_end",
+        "max_parent_depth",
+        "skip_messages"
+      ],
+      "properties": {
+        "message_base_class": { "type": "string", "minLength": 1 },
+        "serializer_class": { "type": "string", "minLength": 1 },
+        "serialize_method": { "type": "string", "minLength": 1 },
+        "cmd_id_method": { "type": "string", "minLength": 1 },
+        "merge_from_method": { "type": "string", "minLength": 1 },
+        "input_stream_class": { "type": "string", "minLength": 1 },
+        "constructor": { "type": "string", "minLength": 1 },
+        "static_constructor": { "type": "string", "minLength": 1 },
+        "slot_cmd_id": { "$ref": "#/$defs/num" },
+        "slot_write_to": { "$ref": "#/$defs/num" },
+        "slot_merge_from": { "$ref": "#/$defs/num" },
+        "gc_counter": { "$ref": "#/$defs/num" },
+        "static_field_min_offset": { "$ref": "#/$defs/num" },
+        "tag_sweep_end": { "$ref": "#/$defs/num" },
+        "wide_tag_sweep_end": { "$ref": "#/$defs/num" },
+        "max_parent_depth": { "$ref": "#/$defs/num" },
+        "skip_messages": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "imports": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
+      "additionalProperties": { "$ref": "#/$defs/num" }
+    }
+  },
+  "$defs": {
+    "num": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^0[xX][0-9A-Fa-f]+$" }
+      ]
+    }
   }
 }
