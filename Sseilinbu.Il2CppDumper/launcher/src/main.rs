@@ -438,11 +438,19 @@ fn run_dump(args: DumpArgs) -> Result<RunReport, CliError> {
         ));
     }
 
+    eprintln!(
+        "[dump]   launching {} (timeout {}s)...",
+        game.exe.display(),
+        args.timeout
+    );
+    let started = std::time::Instant::now();
     launch_and_wait(&game, &dll, &log_path, args.timeout)?;
+    eprintln!("[dump]   runtime done in {:.1}s", started.elapsed().as_secs_f64());
 
     let mut artifacts = Vec::new();
     if args.dump_cs {
         require_output(&dump_cs_path, "dump.cs")?;
+        eprintln!("[dump]   dump.cs -> {}", dump_cs_path.display());
         artifacts.push(ArtifactSpec {
             kind: ArtifactKind::DumpCs,
             path: dump_cs_path.clone(),
@@ -450,6 +458,7 @@ fn run_dump(args: DumpArgs) -> Result<RunReport, CliError> {
     }
     if args.proto {
         require_output(&proto_path, "proto")?;
+        eprintln!("[dump]   proto   -> {}", proto_path.display());
         artifacts.push(ArtifactSpec {
             kind: ArtifactKind::ProtoRaw,
             path: proto_path.clone(),
@@ -710,13 +719,18 @@ fn run_static(args: StaticArgs) -> Result<RunReport, CliError> {
         &format!("static start: game={} version={}", game.exe.display(), game.version),
     );
 
+    eprintln!("[static] game    {} ({})", game.exe.display(), game.version);
+
     let keys = args.keys.clone().unwrap_or_else(|| layout.tmp_dir().join("keys.json"));
     if !keys.is_file() {
         let analyze_dll = args
             .analyze_dll
             .clone()
             .unwrap_or_else(|| default_dll(ANALYZE_DLL, ANALYZE_DLL_CARGO));
+        let started = std::time::Instant::now();
+        eprintln!("[static] keys    {} (deriving...)", keys.display());
         derive_keys(&game, &analyze_dll, &keys)?;
+        eprintln!("[static] keys    done in {:.1}s", started.elapsed().as_secs_f64());
     }
 
     let analyze_out = layout.dump_dir().join("analyze.tsv");
@@ -726,21 +740,32 @@ fn run_static(args: StaticArgs) -> Result<RunReport, CliError> {
             .dumper_dll
             .clone()
             .unwrap_or_else(|| default_dll(DUMPER_DLL, DUMPER_DLL_CARGO));
+        let started = std::time::Instant::now();
+        eprintln!("[static] proto   {} (merging runtime...)", raw_proto.display());
         call_dumper(&game, &dumper, &keys, Some(runtime), &raw_proto)?;
+        eprintln!("[static] proto   done in {:.1}s", started.elapsed().as_secs_f64());
     } else {
         let analyze_dll = args
             .analyze_dll
             .clone()
             .unwrap_or_else(|| default_dll(ANALYZE_DLL, ANALYZE_DLL_CARGO));
+        let started = std::time::Instant::now();
+        eprintln!("[static] analyze {} (scanning...)", analyze_out.display());
         call_analyze(&game, &analyze_dll, &keys, &analyze_out)?;
+        eprintln!("[static] analyze done in {:.1}s", started.elapsed().as_secs_f64());
+        print_analyze_summary(&analyze_out);
         let dumper = args
             .dumper_dll
             .clone()
             .unwrap_or_else(|| default_dll(DUMPER_DLL, DUMPER_DLL_CARGO));
+        let started = std::time::Instant::now();
+        eprintln!("[static] proto   {} (rebuilding schema...)", raw_proto.display());
         call_dumper(&game, &dumper, &keys, None, &raw_proto)?;
+        eprintln!("[static] proto   done in {:.1}s", started.elapsed().as_secs_f64());
     }
 
     let unresolved = count_unresolved(&unresolved_path(&raw_proto))?;
+    eprintln!("[static] unresolved {unresolved} message(s)");
     let mut artifacts = vec![
         ArtifactSpec {
             kind: ArtifactKind::ProtoRaw,
@@ -811,13 +836,18 @@ fn run_full(args: FullArgs) -> Result<RunReport, CliError> {
         &format!("full start: game={} version={}", game.exe.display(), game.version),
     );
 
+    eprintln!("[full]   game    {} ({})", game.exe.display(), game.version);
+
     let keys = args.keys.clone().unwrap_or_else(|| layout.tmp_dir().join("keys.json"));
     if !keys.is_file() {
         let analyze_dll = args
             .analyze_dll
             .clone()
             .unwrap_or_else(|| default_dll(ANALYZE_DLL, ANALYZE_DLL_CARGO));
+        let started = std::time::Instant::now();
+        eprintln!("[full]   keys    {} (deriving...)", keys.display());
         derive_keys(&game, &analyze_dll, &keys)?;
+        eprintln!("[full]   keys    done in {:.1}s", started.elapsed().as_secs_f64());
     }
 
     let raw_proto = layout.proto_raw_dir().join("dump.proto");
@@ -832,13 +862,21 @@ fn run_full(args: FullArgs) -> Result<RunReport, CliError> {
     } else {
         // 只有确定要启动 runtime 探针时才把 oneof 类型推断推迟到 merge 之后；
         // 不启动时没有 runtime 可用，静态阶段仍按原逻辑推断，避免 raw 质量回退。
+        let started = std::time::Instant::now();
         if args.launch {
+            eprintln!(
+                "[full]   seed    {} (static schema, no oneof inference...)",
+                raw_proto.display()
+            );
             call_dumper_seed(&game, &dumper, &keys, &raw_proto)?;
         } else {
+            eprintln!("[full]   static  {} (rebuilding schema...)", raw_proto.display());
             call_dumper(&game, &dumper, &keys, None, &raw_proto)?;
         }
+        eprintln!("[full]   raw     done in {:.1}s", started.elapsed().as_secs_f64());
         let unresolved = unresolved_path(&raw_proto);
         let count = count_unresolved(&unresolved)?;
+        eprintln!("[full]   unresolved {count} message(s)");
         if count == 0 {
             std::fs::copy(&raw_proto, &patched_proto).map_err(|error| CliError::io("复制 proto", &error))?;
             None
@@ -849,6 +887,8 @@ fn run_full(args: FullArgs) -> Result<RunReport, CliError> {
                 .config
                 .as_deref()
                 .ok_or_else(|| CliError::new(ErrorCode::Config, "--full --launch 需要 --config"))?;
+            eprintln!("[full]   runtime probing {} unresolved message(s)...", count);
+            let started = std::time::Instant::now();
             run_runtime_probe(
                 &game,
                 &layout,
@@ -860,6 +900,7 @@ fn run_full(args: FullArgs) -> Result<RunReport, CliError> {
                 args.runtime_dll.clone(),
                 &args.proto_opts,
             )?;
+            eprintln!("[full]   runtime done in {:.1}s", started.elapsed().as_secs_f64());
             Some(runtime_proto)
         } else {
             None
@@ -867,8 +908,15 @@ fn run_full(args: FullArgs) -> Result<RunReport, CliError> {
     };
 
     let (status, warnings, mut artifacts) = if let Some(runtime) = runtime_input {
+        let started = std::time::Instant::now();
+        eprintln!(
+            "[full]   merge   {} (runtime merge + oneof inference...)",
+            patched_proto.display()
+        );
         call_dumper(&game, &dumper, &keys, Some(&runtime), &patched_proto)?;
+        eprintln!("[full]   merge   done in {:.1}s", started.elapsed().as_secs_f64());
         let unresolved = count_unresolved(&unresolved_path(&patched_proto))?;
+        eprintln!("[full]   unresolved {unresolved} message(s) after merge");
         let warnings = if unresolved > 0 {
             vec![format!("合并后仍有 {unresolved} 条消息未解析")]
         } else {
@@ -1149,6 +1197,24 @@ fn unresolved_path(proto: &Path) -> PathBuf {
 fn count_unresolved(path: &Path) -> Result<usize, CliError> {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     Ok(text.lines().filter(|line| !line.trim().is_empty()).count())
+}
+
+fn print_analyze_summary(path: &Path) {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return;
+    };
+    for line in text.lines() {
+        let mut fields = line.split('\t');
+        let (Some(key), Some(value)) = (fields.next(), fields.next()) else {
+            continue;
+        };
+        if matches!(
+            key,
+            "images" | "types" | "fields" | "methods" | "properties" | "named" | "namespaced" | "coverage_gaps"
+        ) {
+            eprintln!("[static] report  {key:<13} {value}");
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
