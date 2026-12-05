@@ -7,6 +7,8 @@ use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use clap::error::ErrorKind;
@@ -23,7 +25,11 @@ use sseilinbu_core::paths::WorkspaceLayout;
 use sseilinbu_core::version::ToolInfo;
 
 use windows::core::{s, PCSTR, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, BOOL, HANDLE, HMODULE};
+use windows::Win32::Foundation::{CloseHandle, BOOL, GENERIC_READ, GENERIC_WRITE, HANDLE, HMODULE};
+use windows::Win32::Security::SECURITY_ATTRIBUTES;
+use windows::Win32::Storage::FileSystem::{
+    CreateFileW, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+};
 use windows::Win32::System::Diagnostics::Debug::WriteProcessMemory;
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
 use windows::Win32::System::Memory::{
@@ -31,7 +37,8 @@ use windows::Win32::System::Memory::{
 };
 use windows::Win32::System::Threading::{
     CreateProcessW, CreateRemoteThread, GetExitCodeProcess, GetExitCodeThread, ResumeThread, TerminateProcess,
-    WaitForSingleObject, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, INFINITE, PROCESS_INFORMATION, STARTUPINFOW,
+    WaitForSingleObject, CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, INFINITE, PROCESS_INFORMATION,
+    STARTF_USESTDHANDLES, STARTUPINFOW,
 };
 
 const TOOL_NAME: &str = "Sseilinbu.Il2CppDumper";
@@ -199,6 +206,19 @@ struct ArtifactView {
 struct ArtifactSpec {
     kind: ArtifactKind,
     path: PathBuf,
+}
+
+/// 运行时产生的日志：结构化事件与游戏自身输出。
+fn runtime_log_artifacts(layout: &WorkspaceLayout) -> Vec<ArtifactSpec> {
+    ["runtime.events.jsonl", "game-stdout.log", "game-stderr.log"]
+        .into_iter()
+        .map(|name| layout.logs_dir().join(name))
+        .filter(|path| path.is_file())
+        .map(|path| ArtifactSpec {
+            kind: ArtifactKind::Log,
+            path,
+        })
+        .collect()
 }
 
 struct RunReport {
@@ -472,6 +492,7 @@ fn run_dump(args: DumpArgs) -> Result<RunReport, CliError> {
         kind: ArtifactKind::Log,
         path: launcher_log.clone(),
     });
+    artifacts.extend(runtime_log_artifacts(&layout));
 
     let manifest = write_manifest(
         &layout,
@@ -497,6 +518,7 @@ fn set_common_env(
     journal: Option<&Path>,
 ) {
     std::env::set_var("SSEILINBU_LOG_PATH", log_path);
+    std::env::set_var("SSEILINBU_EVENT_LOG", log_path.with_file_name("runtime.events.jsonl"));
     if let Some(config) = config {
         std::env::set_var("SSEILINBU_CONFIG", config);
     }
@@ -539,7 +561,109 @@ fn set_proto_options(options: &ProtoOptions) {
     }
 }
 
+fn event_log_path(log_path: &Path) -> PathBuf {
+    log_path.with_file_name("runtime.events.jsonl")
+}
+
+/// 为游戏进程的 stdout/stderr 创建可继承文件句柄，并用 NUL 作为 stdin。
+/// 游戏自身输出落盘，CLI 控制台只显示统一格式的进度。
+fn create_stdio_logs(logs_dir: &Path) -> Result<(HANDLE, HANDLE, HANDLE), CliError> {
+    let attributes = SECURITY_ATTRIBUTES {
+        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: std::ptr::null_mut(),
+        bInheritHandle: BOOL(1),
+    };
+    let open = |path: &Path, access: u32, creation: windows::Win32::Storage::FileSystem::FILE_CREATION_DISPOSITION| {
+        let path_wide = wide(path.as_os_str());
+        unsafe {
+            CreateFileW(
+                PCWSTR(path_wide.as_ptr()),
+                access,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                Some(&attributes),
+                creation,
+                FILE_ATTRIBUTE_NORMAL,
+                None,
+            )
+        }
+        .map_err(|error| CliError::new(ErrorCode::Io, format!("创建 {} 失败: {error}", path.display())))
+    };
+
+    let stdin = open(Path::new("NUL"), GENERIC_READ.0, OPEN_EXISTING)?;
+    let stdout = match open(&logs_dir.join("game-stdout.log"), GENERIC_WRITE.0, CREATE_ALWAYS) {
+        Ok(handle) => handle,
+        Err(error) => {
+            unsafe {
+                let _ = CloseHandle(stdin);
+            }
+            return Err(error);
+        }
+    };
+    match open(&logs_dir.join("game-stderr.log"), GENERIC_WRITE.0, CREATE_ALWAYS) {
+        Ok(stderr) => Ok((stdin, stdout, stderr)),
+        Err(error) => {
+            unsafe {
+                let _ = CloseHandle(stdin);
+                let _ = CloseHandle(stdout);
+            }
+            Err(error)
+        }
+    }
+}
+
+/// 从 `offset` 起读取事件日志并渲染完整行；未完成的半行留在 `pending`。
+fn drain_events(path: &Path, offset: &mut u64, pending: &mut Vec<u8>) {
+    let Ok(mut file) = File::open(path) else {
+        return;
+    };
+    let length = file.metadata().map(|metadata| metadata.len()).unwrap_or(0);
+    if length <= *offset {
+        return;
+    }
+    let mut chunk = Vec::new();
+    if file.seek(SeekFrom::Start(*offset)).is_err() || file.read_to_end(&mut chunk).is_err() {
+        return;
+    }
+    *offset = length;
+    pending.extend_from_slice(&chunk);
+    while let Some(position) = pending.iter().position(|byte| *byte == b'\n') {
+        let line = String::from_utf8_lossy(&pending[..position]).to_string();
+        pending.drain(..=position);
+        let message = serde_json::from_str::<serde_json::Value>(&line)
+            .ok()
+            .and_then(|value| value.get("message").and_then(|value| value.as_str()).map(str::to_owned));
+        if let Some(message) = message {
+            eprintln!("[runtime] {message}");
+        }
+    }
+}
+
+/// 轮询事件日志，把 DLL 的结构化事件渲染成 CLI 的 `[runtime]` 行。
+fn start_event_tail(path: PathBuf) -> (Arc<AtomicBool>, std::thread::JoinHandle<()>) {
+    let stop = Arc::new(AtomicBool::new(false));
+    let stop_thread = Arc::clone(&stop);
+    let handle = std::thread::spawn(move || {
+        let mut offset = 0u64;
+        let mut pending: Vec<u8> = Vec::new();
+        loop {
+            drain_events(&path, &mut offset, &mut pending);
+            if stop_thread.load(Ordering::Relaxed) {
+                // 收尾再读一次，避免丢掉 `[runtime] done` 这类最后一行。
+                drain_events(&path, &mut offset, &mut pending);
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    });
+    (stop, handle)
+}
+
 fn launch_and_wait(game: &Game, dll: &Path, log_path: &Path, timeout: u64) -> Result<(), CliError> {
+    let event_log = event_log_path(log_path);
+    let _ = File::create(&event_log);
+    let logs_dir = log_path.parent().unwrap_or_else(|| Path::new("."));
+    let (game_stdin, game_stdout, game_stderr) = create_stdio_logs(logs_dir)?;
+
     let mut command: Vec<u16> = format!("\"{}\"", game.exe.display())
         .encode_utf16()
         .chain(std::iter::once(0))
@@ -547,32 +671,45 @@ fn launch_and_wait(game: &Game, dll: &Path, log_path: &Path, timeout: u64) -> Re
     let cwd = wide(game.dir.as_os_str());
     let startup = STARTUPINFOW {
         cb: std::mem::size_of::<STARTUPINFOW>() as u32,
+        dwFlags: STARTF_USESTDHANDLES,
+        hStdInput: game_stdin,
+        hStdOutput: game_stdout,
+        hStdError: game_stderr,
         ..Default::default()
     };
     let mut process = PROCESS_INFORMATION::default();
 
-    unsafe {
+    let created = unsafe {
         CreateProcessW(
             PCWSTR::null(),
             PWSTR(command.as_mut_ptr()),
             None,
             None,
-            BOOL(0),
-            CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT,
+            BOOL(1),
+            CREATE_NO_WINDOW | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT,
             None,
             PCWSTR(cwd.as_ptr()),
             &startup,
             &mut process,
         )
-        .map_err(|error| {
-            CliError::new(
-                ErrorCode::GameNotFound,
-                format!("启动 {} 失败: {error}", game.exe.display()),
-            )
-        })?;
+    };
+    unsafe {
+        let _ = CloseHandle(game_stdin);
+        let _ = CloseHandle(game_stdout);
+        let _ = CloseHandle(game_stderr);
     }
+    created.map_err(|error| {
+        CliError::new(
+            ErrorCode::GameNotFound,
+            format!("启动 {} 失败: {error}", game.exe.display()),
+        )
+    })?;
+
+    let (stop_tail, tail) = start_event_tail(event_log);
 
     if let Err(error) = unsafe { inject_dll(process.hProcess, dll) } {
+        stop_tail.store(true, Ordering::Relaxed);
+        let _ = tail.join();
         unsafe {
             let _ = TerminateProcess(process.hProcess, 1);
             let _ = CloseHandle(process.hThread);
@@ -582,6 +719,8 @@ fn launch_and_wait(game: &Game, dll: &Path, log_path: &Path, timeout: u64) -> Re
     }
 
     if unsafe { ResumeThread(process.hThread) } == u32::MAX {
+        stop_tail.store(true, Ordering::Relaxed);
+        let _ = tail.join();
         unsafe {
             let _ = TerminateProcess(process.hProcess, 1);
             let _ = CloseHandle(process.hThread);
@@ -591,6 +730,8 @@ fn launch_and_wait(game: &Game, dll: &Path, log_path: &Path, timeout: u64) -> Re
     }
 
     let result = wait_for_done(process.hProcess, log_path, timeout);
+    stop_tail.store(true, Ordering::Relaxed);
+    let _ = tail.join();
     unsafe {
         let _ = TerminateProcess(process.hProcess, 0);
         let _ = CloseHandle(process.hThread);
@@ -991,6 +1132,9 @@ fn run_full(args: FullArgs) -> Result<RunReport, CliError> {
                 path,
             });
         }
+    }
+    if args.launch {
+        artifacts.extend(runtime_log_artifacts(&layout));
     }
 
     write_manifest(

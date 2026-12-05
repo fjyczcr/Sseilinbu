@@ -10,11 +10,10 @@
 use std::env;
 use std::ffi::c_void;
 use std::fs::File;
-use std::io::{self, BufWriter, Write};
+use std::io::BufWriter;
 use std::path::PathBuf;
 
 use windows::Win32::Foundation::{CloseHandle, BOOL, HMODULE};
-use windows::Win32::System::Console::AllocConsole;
 use windows::Win32::System::LibraryLoader::DisableThreadLibraryCalls;
 use windows::Win32::System::SystemServices::DLL_PROCESS_ATTACH;
 use windows::Win32::System::Threading::CreateThread;
@@ -44,10 +43,8 @@ fn create_output(env_name: &str) -> Result<(PathBuf, File), String> {
 unsafe fn dump_thread() -> Result<(), String> {
     use std::time::Duration;
 
-    // 与上游冷环境测试一致：注入后给游戏进程分配控制台，便于观察 dump 进度。
-    let _ = AllocConsole();
-    println!(
-        "Sseilinbu runtime loaded (pid {}), waiting for il2cpp initialization...",
+    diag!(
+        "runtime loaded (pid {}), waiting for il2cpp initialization...",
         std::process::id()
     );
 
@@ -63,7 +60,6 @@ unsafe fn dump_thread() -> Result<(), String> {
 
     if generate_dump_cs {
         diag!("generating dump.cs...");
-        io::stdout().flush().map_err(|error| error.to_string())?;
         let (path, file) = create_output(DUMP_CS_OUT_ENV)?;
         diag!("output: {}", path.display());
         sseilinbu_il2cpp_dumpcs::dump(&mut BufWriter::new(file))
@@ -72,7 +68,6 @@ unsafe fn dump_thread() -> Result<(), String> {
 
     if generate_proto {
         diag!("generating dump.proto...");
-        io::stdout().flush().map_err(|error| error.to_string())?;
         let (path, file) = create_output(PROTO_OUT_ENV)?;
         diag!("output: {}", path.display());
         sseilinbu_il2cpp_proto::dump(&mut BufWriter::new(file)).map_err(|error| format!("生成 proto 失败: {error}"))?;
